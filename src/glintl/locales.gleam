@@ -1367,6 +1367,8 @@ pub fn all() -> List(Locale) {
 ///
 /// Like Intl, it uses any calendar, hour cycle or numbering system the tag asks
 /// for. A locale from `"ja-JP-u-ca-japanese"` uses the Japanese calendar.
+///
+/// Old language codes work too, so `"iw"` finds Hebrew.
 pub fn from_tag(tag: String) -> Result(Locale, Nil) {
   let #(tag, keywords) = split(tag)
   find(tag) |> result.map(unicode_extension.apply(_, keywords))
@@ -1374,10 +1376,23 @@ pub fn from_tag(tag: String) -> Result(Locale, Nil) {
 
 /// Splits a tag into its lowercase base and its `-u-` settings.
 fn split(tag: String) -> #(String, List(#(String, String))) {
-  tag
-  |> string.lowercase
-  |> string.replace("_", "-")
-  |> unicode_extension.split
+  let #(base, keywords) =
+    tag
+    |> string.lowercase
+    |> string.replace("_", "-")
+    |> unicode_extension.split
+  #(current_language(base), keywords)
+}
+
+/// Swaps an old language code for the one that replaced it, like Intl does.
+fn current_language(tag: String) -> String {
+  case string.split(tag, "-") {
+    ["iw", ..rest] -> string.join(["he", ..rest], "-")
+    ["in", ..rest] -> string.join(["id", ..rest], "-")
+    ["ji", ..rest] -> string.join(["yi", ..rest], "-")
+    ["mo", ..rest] -> string.join(["ro", ..rest], "-")
+    _ -> tag
+  }
 }
 
 /// Find the best locale for an `Accept-Language` header. It tries each language

@@ -367,6 +367,12 @@ pub fn from_tag_test() {
   assert locales.from_tag("fr-CA-x-mine") |> result_tag == Ok("fr-CA")
   assert locales.from_tag("as") |> result_tag == Ok("as")
   assert locales.from_tag("xx") == Error(Nil)
+  // Like Intl, old language codes find the languages they became.
+  assert locales.from_tag("iw") |> result_tag == Ok("he")
+  assert locales.from_tag("iw-IL") |> result_tag == Ok("he")
+  assert locales.from_tag("in") |> result_tag == Ok("id")
+  assert locales.from_tag("ji") |> result_tag == Ok("yi")
+  assert locales.from_tag("mo-MD") |> result_tag == Ok("ro-MD")
 }
 
 pub fn accept_language_test() {
@@ -378,6 +384,14 @@ pub fn accept_language_test() {
   assert locales.from_accept_language("zh-TW") |> tag == Ok("zh-Hant")
   assert locales.from_accept_language("ja;q=0, *") == Error(Nil)
   assert locales.from_accept_language("") == Error(Nil)
+  // Weights only go up to 1, and a huge one mustn't crash.
+  assert locales.from_accept_language("en;q=5, ja;q=0.1") |> tag == Ok("ja")
+  let huge = "1" <> string.repeat("0", 400)
+  assert locales.from_accept_language("en;q=" <> huge <> ", ja") |> tag
+    == Ok("ja")
+  assert locales.from_accept_language("en;q=" <> huge <> ".0, ja") |> tag
+    == Ok("ja")
+  assert locales.from_accept_language("en;q=1, ja;q=0.5") |> tag == Ok("en")
 
   let supported = [en_gb.locale(), ja.locale(), zh.locale()]
   assert locales.negotiate("fr, en-AU;q=0.9", among: supported) |> tag
@@ -385,6 +399,8 @@ pub fn accept_language_test() {
   assert locales.negotiate("ja-JP, en", among: supported) |> tag == Ok("ja")
   assert locales.negotiate("zh-TW", among: supported) |> tag == Ok("zh")
   assert locales.negotiate("de, fr", among: supported) == Error(Nil)
+  let assert Ok(he) = locales.from_tag("he")
+  assert locales.negotiate("iw-IL", among: [he]) |> tag == Ok("he")
   let hebrew = glintl.with_calendar(en_gb.locale(), glintl.hebrew)
   assert locales.negotiate("en-GB", among: [hebrew]) == Ok(hebrew)
 }

@@ -10,7 +10,7 @@ import gleam/string
 const highest = 1.0
 
 /// Returns the header's tags, most wanted first. It skips `*` and tags whose
-/// weight is 0 or less or isn't a number.
+/// weight isn't a number above 0 and up to 1.
 pub fn tags(header: String) -> List(String) {
   header
   |> string.split(",")
@@ -36,16 +36,17 @@ fn weight(parameters: List(String)) -> Result(Float, Nil) {
     [] -> Ok(highest)
     [parameter, ..rest] ->
       case string.trim(parameter) |> string.lowercase {
-        "q=" <> q -> number(q)
+        "q=" <> q -> parse_weight(q)
         _ -> weight(rest)
       }
   }
 }
 
-fn number(text: String) -> Result(Float, Nil) {
+fn parse_weight(text: String) -> Result(Float, Nil) {
   case float.parse(text), int.parse(text) {
-    Ok(n), _ -> Ok(n)
-    _, Ok(n) -> Ok(int.to_float(n))
+    Ok(q), _ if q >=. 0.0 && q <=. highest -> Ok(q)
+    _, Ok(0) -> Ok(0.0)
+    _, Ok(1) -> Ok(1.0)
     _, _ -> Error(Nil)
   }
 }
